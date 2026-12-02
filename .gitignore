@@ -8,3 +8,4 @@ backend/data/
 *.log
 .DS_Store
 coverage/
+*.tsbuildinfo
