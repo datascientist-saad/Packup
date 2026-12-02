@@ -1,0 +1,120 @@
+---
+description: Core conventions for the PackUp B2B packaging marketplace — API versioning, auth, currency, money handling, ownership checks and business rules that must not be broken
+alwaysApply: true
+---
+
+# PackUp — non-negotiable conventions
+
+PackUp is a B2B packaging marketplace for Qatar/GCC. NestJS 10 + Prisma +
+PostgreSQL backend, Next.js 14 App Router + Tailwind web, React Native mobile.
+It is a **modular monolith** by deliberate choice — do not split it into services.
+
+The rules below each exist because breaking them has already caused a real bug.
+`backend/prisma/schema.prisma` and `http://localhost:3000/docs` are the source of
+truth; when this file disagrees with the code, the code wins — say so rather than
+following this blindly.
+
+## API versioning
+
+All API routes sit under a **`/v1` global prefix** (set in `backend/src/main.ts`).
+`/uploads/*`, `/docs` and `/docs-json` are deliberately excluded.
+
+Published mobile apps can't be force-updated, so a released app calls `/v1`
+forever. Anything that changes a response shape goes to `/v2` — never edit a
+`/v1` shape in place.
+
+## HTTP client
+
+**Every web API call goes through `web/lib/api.ts`** (`api()`, `get()`, `post()`).
+Never write a raw `fetch` to the API in a page or component.
+
+That module already handles: the `/v1` prefix (`API_BASE`), unprefixed file URLs
+(`API_BASE_URL` for `/uploads/...`), attaching the access token, and on 401 a
+single shared-in-flight refresh followed by a retry of the original request.
+
+Adding the prefix to the backend without updating this client once 404'd every
+web request. Do not create a second client or a second token store.
+
+## Auth
+
+Access token 15 min, refresh token 60 days with rotation. Stored in
+`localStorage` as `pc_token` and `pc_refresh`.
+
+Logout must call `POST /v1/auth/logout` with the refresh token so it is revoked
+server-side. Clearing localStorage alone leaves a live refresh token.
+
+## Currency
+
+**QAR only.** Format every amount through `formatQAR()` in `web/lib/currency.ts` —
+tables, cards, invoices, totals, emails, PDFs, and schema.org `priceCurrency`.
+
+Never hardcode `$`, `USD`, `QR`, or an inline `Intl.NumberFormat`. The codebase
+was converted from USD and stray dollar signs are a regression. Do not add
+multi-currency support.
+
+## Money arithmetic
+
+Prices are Postgres `Decimal`. When splitting a total across payment
+installments, work in **integer hundredths (fils)** and let the final line absorb
+the remainder so the parts reconcile exactly. Follow the existing implementation
+in `backend/src/installments/installments.service.ts`; never use floats.
+
+## Ownership checks
+
+Every endpoint that reads or mutates a record must verify the caller owns it.
+Holes already found and fixed: order status transitions, notification reads,
+delivery updates, client-supplied payment amounts, and buyers seeing competitors'
+quoted prices.
+
+When adding an endpoint, assume it will be called with another company's ID.
+Write the guard. Never expose one factory's quote to another factory.
+
+## Product business rules
+
+Read these from the product; enforce in both API and UI. Do not re-derive.
+
+- `moq` — minimum order quantity; below it is invalid
+- `price` — **null means RFQ-only** (factory hasn't opted into instant buy)
+- `directPurchaseThreshold` — max quantity purchasable directly; above it the
+  buyer must submit an RFQ. Null (even with a price) means RFQ-only
+- `priceTiers` — volume pricing; show the tier table and apply the right tier
+- `stockStatus` — `available` / `limited` / `out_of_stock`
+
+Cart eligibility is re-validated at list time **and again at checkout**, because
+a factory can change price or deactivate a product while an item sits in a cart.
+
+## Orders
+
+Lifecycle: `QUOTATION → ACCEPTED → PAYMENT → PRODUCTION → READY → DELIVERED →
+COMPLETED` (plus `CANCELLED`). The buyer confirms receipt to reach `COMPLETED`.
+
+One cart can span several factories; checkout creates **one order per factory**.
+Direct purchases are implemented as an already-accepted RFQ + Quotation created
+in one step, so every downstream feature works unchanged. Do not add a parallel
+order-creation path.
+
+## Payments
+
+Bank transfer, not an online gateway — a deliberate decision to avoid transaction
+fees. Installments are generated from a `PaymentTermsTemplate` with per-line
+`trigger` and `gate`; terms are **snapshotted onto the order** at placement.
+Deferred terms require factory opt-in (`acceptsDeferredPayment`,
+`maxDeferredExposure`) because the factory carries the credit risk; without it
+the system falls back and reports why. Overdue buyers are blocked from new
+orders.
+
+Read `installments.service.ts` and `payment-terms.service.ts` before changing any
+of this, and ask before altering the credit-risk logic.
+
+## Schema changes
+
+Every schema change is a **new Prisma migration**, committed. Never edit an
+applied migration.
+
+## Definition of done
+
+Mobile (360px) and desktop · English and Arabic with RTL · loading, empty and
+error states · money via `formatQAR()` · API calls via `web/lib/api.ts` ·
+ownership checks and Swagger annotations on new endpoints · production build
+passes clean · public pages server-rendered with metadata · existing factory and
+admin portals not regressed.

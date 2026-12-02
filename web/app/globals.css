@@ -1,0 +1,85 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --paper: #f3efe6;
+  --ink: #161616;
+  --orange: #f15a24;
+}
+
+html[lang='ar'] body {
+  font-family: var(--font-arabic), var(--font-outfit), 'Segoe UI', sans-serif;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 3px;
+}
+
+.container-page {
+  width: min(1180px, calc(100% - 2.5rem));
+  margin-inline: auto;
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  border: 1px solid #e4dcd0;
+  background: #fff;
+  border-radius: 12px;
+  padding: 0.75rem 0.9rem;
+  color: var(--ink);
+}
+
+label {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 600;
+  margin-bottom: 0.35rem;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 10px;
+  padding: 0.8rem 1.1rem;
+  font-weight: 650;
+  font-size: 0.95rem;
+}
+
+.btn-ink {
+  background: var(--ink);
+  color: white;
+}
+
+.btn-orange {
+  background: var(--orange);
+  color: white;
+  border-radius: 999px;
+}
+
+.btn-line {
+  border: 1px solid #d9d0c3;
+  background: transparent;
+}
+
+.skel {
+  background: linear-gradient(90deg, #efeae1 25%, #f7f3ec 37%, #efeae1 63%);
+  background-size: 400% 100%;
+  animation: shimmer 1.2s ease infinite;
+  border-radius: 12px;
+}
+
+@keyframes shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: 0 0; }
+}

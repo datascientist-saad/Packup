@@ -1,0 +1,426 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  BUYER
+  FACTORY
+  ADMIN
+  ONBOARDING
+}
+
+enum StockStatus {
+  available
+  limited
+  out_of_stock
+}
+
+enum OrderStatus {
+  QUOTATION
+  ACCEPTED
+  PAYMENT
+  PRODUCTION
+  READY
+  DELIVERED
+  COMPLETED
+  CANCELLED
+}
+
+enum RfqStatus {
+  OPEN
+  QUOTED
+  ACCEPTED
+  CLOSED
+  CANCELLED
+}
+
+enum QuotationStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  EXPIRED
+}
+
+enum InstallmentStatus {
+  SCHEDULED
+  DUE
+  PROOF_SUBMITTED
+  PAID
+  REJECTED
+  OVERDUE
+}
+
+enum PayTrigger {
+  ON_ORDER
+  DAYS_AFTER_ORDER
+  ON_READY
+  DAYS_AFTER_READY
+  ON_DELIVERY
+  DAYS_AFTER_DELIVERY
+}
+
+enum PayGate {
+  NONE
+  PRODUCTION
+  DISPATCH
+}
+
+model User {
+  id                  String         @id @default(cuid())
+  email               String         @unique
+  supabaseId          String?        @unique
+  phone               String?
+  passwordHash        String?
+  name                String
+  role                Role
+  companyId           String?
+  company             Company?       @relation(fields: [companyId], references: [id])
+  factoryId           String?
+  factory             Factory?       @relation(fields: [factoryId], references: [id])
+  onboardingCompleted Boolean        @default(false)
+  preferences         Json           @default("{}")
+  pendingPhone    String?
+  phoneOtpHash    String?
+  phoneOtpExpires DateTime?
+  refreshTokens   RefreshToken[]
+  wishlist        WishlistItem[]
+  notifications   Notification[]
+  createdAt       DateTime       @default(now())
+}
+
+model RefreshToken {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userAgent String?
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model Company {
+  id                     String                @id @default(cuid())
+  name                   String
+  tradeLicence           String?
+  taxId                  String?
+  city                   String                @default("Doha")
+  creditLimit            Decimal               @default(0) @db.Decimal(12, 2)
+  paymentTermsTemplateId String?
+  paymentTermsTemplate   PaymentTermsTemplate? @relation(fields: [paymentTermsTemplateId], references: [id])
+  users                  User[]
+  addresses              Address[]
+  orders                 Order[]
+  rfqs                   Rfq[]
+  createdAt              DateTime              @default(now())
+}
+
+model Factory {
+  id                     String      @id @default(cuid())
+  slug                   String      @unique
+  name                   String
+  nameAr                 String
+  description            String
+  descriptionAr          String
+  city                   String
+  verified               Boolean     @default(false)
+  logoUrl                String?
+  capabilities           String
+  certifications         String?
+  leadTimeDays           Int         @default(7)
+  acceptsDirectPurchase  Boolean     @default(true)
+  acceptsDeferredPayment Boolean     @default(false)
+  maxDeferredExposure    Decimal     @default(0) @db.Decimal(12, 2)
+  products               Product[]
+  users                  User[]
+  quotations             Quotation[]
+  orders                 Order[]
+  createdAt              DateTime    @default(now())
+}
+
+model Category {
+  id          String     @id @default(cuid())
+  slug        String     @unique
+  name        String
+  nameAr      String
+  description String?
+  imageUrl    String?
+  sortOrder   Int        @default(0)
+  products    Product[]
+}
+
+model Product {
+  id                      String       @id @default(cuid())
+  slug                    String       @unique
+  name                    String
+  nameAr                  String
+  description             String
+  descriptionAr           String
+  imageUrl                String?
+  images                  String[]
+  material                String?
+  dimensions              String?
+  colour                  String?
+  industry                String?
+  categoryId              String
+  category                Category     @relation(fields: [categoryId], references: [id])
+  factoryId               String
+  factory                 Factory      @relation(fields: [factoryId], references: [id])
+  moq                     Int
+  price                   Decimal?     @db.Decimal(12, 2)
+  directPurchaseThreshold Int?
+  leadTimeDays            Int
+  stockStatus             StockStatus  @default(available)
+  active                  Boolean      @default(true)
+  featured                Boolean      @default(false)
+  priceTiers              PriceTier[]
+  cartItems               CartItem[]
+  rfqItems                RfqItem[]
+  wishlist                WishlistItem[]
+  createdAt               DateTime     @default(now())
+
+  @@index([categoryId])
+  @@index([factoryId])
+  @@index([active, featured])
+}
+
+model PriceTier {
+  id        String  @id @default(cuid())
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  minQty    Int
+  price     Decimal @db.Decimal(12, 2)
+
+  @@index([productId])
+}
+
+model Address {
+  id        String  @id @default(cuid())
+  companyId String
+  company   Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  label     String
+  line1     String
+  area      String
+  city      String
+  phone     String?
+  isDefault Boolean @default(false)
+}
+
+model Cart {
+  id     String     @id @default(cuid())
+  userId String     @unique
+  items  CartItem[]
+}
+
+model CartItem {
+  id        String  @id @default(cuid())
+  cartId    String
+  cart      Cart    @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+  quantity  Int
+
+  @@unique([cartId, productId])
+}
+
+model Rfq {
+  id         String    @id @default(cuid())
+  reference  String    @unique
+  companyId  String
+  company    Company   @relation(fields: [companyId], references: [id])
+  status     RfqStatus @default(OPEN)
+  notes      String?
+  requiredBy DateTime?
+  addressId  String?
+  items      RfqItem[]
+  quotations Quotation[]
+  orders     Order[]
+  createdAt  DateTime  @default(now())
+
+  @@index([companyId])
+}
+
+model RfqItem {
+  id        String   @id @default(cuid())
+  rfqId     String
+  rfq       Rfq      @relation(fields: [rfqId], references: [id], onDelete: Cascade)
+  productId String?
+  product   Product? @relation(fields: [productId], references: [id])
+  name      String
+  quantity  Int
+  notes     String?
+}
+
+model Quotation {
+  id           String          @id @default(cuid())
+  rfqId        String
+  rfq          Rfq             @relation(fields: [rfqId], references: [id], onDelete: Cascade)
+  factoryId    String
+  factory      Factory         @relation(fields: [factoryId], references: [id])
+  status       QuotationStatus @default(PENDING)
+  total        Decimal         @db.Decimal(12, 2)
+  leadTimeDays Int
+  notes        String?
+  validUntil   DateTime?
+  items        QuotationItem[]
+  order        Order?
+  createdAt    DateTime        @default(now())
+
+  @@index([rfqId])
+  @@index([factoryId])
+}
+
+model QuotationItem {
+  id          String    @id @default(cuid())
+  quotationId String
+  quotation   Quotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+  rfqItemId   String?
+  productId   String?
+  name        String
+  quantity    Int
+  unitPrice   Decimal   @db.Decimal(12, 2)
+}
+
+model Order {
+  id                  String             @id @default(cuid())
+  number              String             @unique
+  companyId           String
+  company             Company            @relation(fields: [companyId], references: [id])
+  factoryId           String
+  factory             Factory            @relation(fields: [factoryId], references: [id])
+  status              OrderStatus
+  subtotal            Decimal            @db.Decimal(12, 2)
+  total               Decimal            @db.Decimal(12, 2)
+  leadTimeDays        Int
+  notes               String?
+  addressSnapshot     Json
+  termsSnapshot       Json
+  termsFallbackReason String?
+  rfqId               String?
+  rfq                 Rfq?               @relation(fields: [rfqId], references: [id])
+  quotationId         String?            @unique
+  quotation           Quotation?         @relation(fields: [quotationId], references: [id])
+  items               OrderItem[]
+  installments        OrderInstallment[]
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+
+  @@index([companyId])
+  @@index([factoryId])
+}
+
+model OrderItem {
+  id        String  @id @default(cuid())
+  orderId   String
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId String?
+  name      String
+  quantity  Int
+  unitPrice Decimal @db.Decimal(12, 2)
+  lineTotal Decimal @db.Decimal(12, 2)
+}
+
+model PaymentTermsTemplate {
+  id        String             @id @default(cuid())
+  name      String
+  deferred  Boolean            @default(false)
+  isDefault Boolean            @default(false)
+  active    Boolean            @default(true)
+  lines     PaymentTermsLine[]
+  companies Company[]
+  createdAt DateTime           @default(now())
+}
+
+model PaymentTermsLine {
+  id         String               @id @default(cuid())
+  templateId String
+  template   PaymentTermsTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  label      String
+  percentage Int
+  trigger    PayTrigger
+  days       Int                  @default(0)
+  gate       PayGate              @default(NONE)
+  sortOrder  Int                  @default(0)
+}
+
+model OrderInstallment {
+  id              String            @id @default(cuid())
+  orderId         String
+  order           Order             @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  label           String
+  sequence        Int
+  percentage      Int
+  amount          Decimal           @db.Decimal(12, 2)
+  trigger         PayTrigger
+  days            Int               @default(0)
+  gate            PayGate           @default(NONE)
+  dueDate         DateTime?
+  status          InstallmentStatus
+  reference       String            @unique
+  proofUrl        String?
+  rejectionReason String?
+  paidAt          DateTime?
+  createdAt       DateTime          @default(now())
+
+  @@index([orderId])
+  @@index([status])
+}
+
+model WishlistItem {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, productId])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  body      String
+  link      String?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId, read])
+}
+
+model Banner {
+  id        String  @id @default(cuid())
+  title     String
+  titleAr   String?
+  href      String?
+  active    Boolean @default(true)
+  sortOrder Int     @default(0)
+}
+
+model SiteSettings {
+  id           String @id @default("default")
+  primaryColor String @default("#F15A24")
+  inkColor     String @default("#161616")
+  paperColor   String @default("#F4F0E8")
+  bankName     String @default("Qatar National Bank")
+  accountName  String @default("PackUp W.L.L.")
+  iban         String @default("QA58 QNBA 0000 0000 0000 1234 5678 9")
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  company   String?
+  message   String
+  createdAt DateTime @default(now())
+}
