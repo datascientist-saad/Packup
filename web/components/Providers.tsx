@@ -102,7 +102,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!ready || !user || user.onboardingCompleted) return;
     const path = window.location.pathname;
-    if (path.includes('/onboarding') || path.includes('/auth/callback')) return;
+    if (path.includes('/onboarding') || path.includes('/auth/')) return;
     const locale = path.startsWith('/ar') ? 'ar' : 'en';
     window.location.replace(`/${locale}/onboarding`);
   }, [ready, user]);

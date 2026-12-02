@@ -12,10 +12,17 @@ export function GoogleButton({ locale }: { locale: Locale }) {
     setError('');
     try {
       const redirectTo = `${window.location.origin}/${locale}/auth/callback`;
-      const { error: oauthError } = await supabase().auth.signInWithOAuth({
+      const { data, error: oauthError } = await supabase().auth.signInWithOAuth({
         provider: 'google',
-        options: { redirectTo },
+        options: {
+          redirectTo,
+          queryParams: { access_type: 'offline', prompt: 'consent' },
+        },
       });
+      if (!oauthError && data.url) {
+        window.location.assign(data.url);
+        return;
+      }
       if (oauthError) setError(oauthError.message);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Google sign-in failed.');

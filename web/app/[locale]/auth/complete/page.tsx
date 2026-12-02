@@ -1,34 +1,30 @@
 'use client';
 
 import { useParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { post } from '@/lib/api';
 import { href } from '@/lib/i18n';
 import { homeFor, storeSession } from '@/lib/session';
 import { supabase, supabaseConfigured } from '@/lib/supabase';
 import { Locale, SessionUser } from '@/lib/types';
 
-export default function AuthCallbackPage() {
+export default function AuthCompletePage() {
   const locale: Locale = useParams().locale === 'ar' ? 'ar' : 'en';
   const [error, setError] = useState('');
+  const started = useRef(false);
 
   useEffect(() => {
-    let cancelled = false;
+    if (started.current) return;
+    started.current = true;
+
     async function finish() {
       if (!supabaseConfigured()) {
         setError('Add the Supabase project URL and anon key before using Google.');
         return;
       }
-      const params = new URLSearchParams(window.location.search);
-      const code = params.get('code');
-      const described = params.get('error_description');
-      if (!code) {
-        setError(described || 'Google did not return a sign-in code.');
-        return;
-      }
-      const { data, error: exchangeError } = await supabase().auth.exchangeCodeForSession(code);
-      if (exchangeError || !data.session) {
-        if (!cancelled) setError(exchangeError?.message || 'Could not finish Google sign-in.');
+      const { data, error: sessionError } = await supabase().auth.getSession();
+      if (sessionError || !data.session) {
+        setError(sessionError?.message || 'Google sign-in did not create a session.');
         return;
       }
       try {
@@ -36,15 +32,13 @@ export default function AuthCallbackPage() {
           accessToken: data.session.access_token,
         });
         storeSession(result);
-        window.location.assign(href(locale, homeFor(result.user)));
+        window.location.replace(href(locale, homeFor(result.user)));
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Could not create the PackUp account.');
+        setError(err instanceof Error ? err.message : 'Could not create the PackUp account.');
       }
     }
+
     finish();
-    return () => {
-      cancelled = true;
-    };
   }, [locale]);
 
   return (

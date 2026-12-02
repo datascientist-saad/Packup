@@ -12,9 +12,10 @@ import { Locale, SessionUser } from '@/lib/types';
 
 export default function LoginPage() {
   const locale: Locale = useParams().locale === 'ar' ? 'ar' : 'en';
-  const next = useSearchParams().get('next') || '';
+  const search = useSearchParams();
+  const next = search.get('next') || '';
   const { setUser } = useAuth();
-  const [error, setError] = useState('');
+  const [error, setError] = useState(search.get('error') || '');
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
