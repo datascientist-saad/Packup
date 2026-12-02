@@ -1,7 +1,7 @@
 import './globals.css';
 import type { Metadata } from 'next';
 import { Noto_Sans_Arabic, Outfit } from 'next/font/google';
-import { headers } from 'next/headers';
+import { DocumentLocale } from '@/components/DocumentLocale';
 import { Providers } from '@/components/Providers';
 
 const outfit = Outfit({ subsets: ['latin'], variable: '--font-outfit' });
@@ -14,10 +14,10 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  const locale = headers().get('x-locale') === 'ar' ? 'ar' : 'en';
   return (
-    <html lang={locale} dir={locale === 'ar' ? 'rtl' : 'ltr'} className={`${outfit.variable} ${arabic.variable}`}>
+    <html lang="en" dir="ltr" className={`${outfit.variable} ${arabic.variable}`}>
       <body className="min-h-screen bg-paper font-sans text-ink antialiased">
+        <DocumentLocale />
         <Providers>{children}</Providers>
       </body>
     </html>
