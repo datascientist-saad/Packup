@@ -1,23 +1,23 @@
 # PackUp
 
-B2B packaging marketplace for Qatar. NestJS API on port 3000, Next.js storefront on port 3001, PostgreSQL 16.
+B2B packaging marketplace for Qatar. NestJS API, Next.js storefront, and **Supabase Postgres** (no local database).
+
+Project: `https://mxhjhqabomibtztchzmu.supabase.co`
+
+## Setup
+
+1. Copy `backend/.env.example` → `backend/.env` and set:
+   - `DATABASE_URL` — Supabase **Database** connection URI (Settings → Database)
+   - `SUPABASE_URL` / `SUPABASE_ANON_KEY` — Settings → API
+2. Copy `web/.env.example` → `web/.env.local` with the same Supabase URL/key and `NEXT_PUBLIC_API_ORIGIN=http://localhost:3000`
 
 ```bash
 cd backend
 npm install
-npm run db:start
-```
-
-In a second terminal:
-
-```bash
-cd backend
 npx prisma migrate deploy
 npm run seed
 npm run dev
 ```
-
-In a third:
 
 ```bash
 cd web
@@ -27,16 +27,22 @@ npm run dev
 
 Open http://localhost:3001. API docs: http://localhost:3000/docs.
 
-New accounts sign up with email or Google, then a short setup: buyers enter a company name, factories enter a factory name and can list a first product. Demo accounts skip that setup.
+## Google sign-in
 
-Google sign-in uses your existing Supabase project. In the Supabase dashboard, enable the Google provider and add these redirect URLs:
+In Supabase → Authentication → Providers → Google, add your Google Client ID/Secret.
+
+Redirect URLs:
 
 - http://localhost:3001/en/auth/callback
 - http://localhost:3001/ar/auth/callback
 
-Put the project URL and anon key in `web/.env.local` as `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and the same values in `backend/.env` as `SUPABASE_URL` and `SUPABASE_ANON_KEY`.
+Authorized redirect in Google Cloud:
 
-Demo password for every account is `Packup123!`
+- `https://mxhjhqabomibtztchzmu.supabase.co/auth/v1/callback`
+
+## Demo accounts
+
+Password for every demo account: `Packup123!`
 
 - buyer@packup.qa
 - factory@packup.qa
