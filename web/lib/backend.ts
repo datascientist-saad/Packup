@@ -1,10 +1,22 @@
 import 'server-only';
 import { existsSync } from 'fs';
-import { createRequire, Module } from 'module';
 import { IncomingMessage, ServerResponse } from 'http';
 import { join } from 'path';
 import { NextRequest } from 'next/server';
 import { callExpress } from './express-bridge';
+
+// Webpack rewrites createRequire(...)(...) into an undefined call when the
+// path is not a literal. Keep the Node loader in a string so the bundle
+// still loads backend/runtime/dist/http.js at runtime.
+const loadHttpModule = new Function(
+  'file',
+  'var nodeModule = process.getBuiltinModule("module"); var dynamicRequire = nodeModule.createRequire(file); return dynamicRequire(file);',
+) as (file: string) => HttpModule;
+
+const addVendorPath = new Function(
+  'vendor',
+  'var nodeModule = process.getBuiltinModule("module"); var current = (process.env.NODE_PATH || "").split(":").filter(Boolean); if (current.indexOf(vendor) === -1) { process.env.NODE_PATH = [vendor].concat(current).join(":"); nodeModule.Module._initPaths(); }',
+) as (vendor: string) => void;
 
 type HttpApp = (req: IncomingMessage, res: ServerResponse) => void;
 
@@ -30,14 +42,8 @@ function loadApp() {
     appPromise = (async () => {
       const file = serverFile();
       const vendor = join(file, '..', '..', 'vendor');
-      if (existsSync(vendor)) {
-        const current = (process.env.NODE_PATH || '').split(':').filter(Boolean);
-        if (!current.includes(vendor)) {
-          process.env.NODE_PATH = [vendor, ...current].join(':');
-          (Module as unknown as { _initPaths: () => void })._initPaths();
-        }
-      }
-      const loaded = createRequire(file)(file) as HttpModule;
+      if (existsSync(vendor)) addVendorPath(vendor);
+      const loaded = loadHttpModule(file);
       return loaded.createHttpApp(process.env.UPLOADS_DIR || '/tmp/packup-uploads');
     })();
   }
