@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { HeroArt } from '@/components/HeroArt';
-import { serverGet } from '@/lib/api';
+import { serverGet } from '@/lib/server-api';
 import { formatQAR } from '@/lib/currency';
 import { copy, href, locName } from '@/lib/i18n';
 import { Category, FactoryCard, Locale, Product } from '@/lib/types';

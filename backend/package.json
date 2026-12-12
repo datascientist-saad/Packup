@@ -10,7 +10,8 @@
     "prisma:deploy": "prisma migrate deploy",
     "seed": "tsx prisma/seed.ts",
     "test": "tsx --test src/pricing.test.ts",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "runtime": "rm -rf runtime && mkdir runtime && cp package.json package-lock.json runtime/ && npm ci --omit=dev --ignore-scripts --prefix runtime && mkdir -p runtime/prisma && cp prisma/schema.prisma runtime/prisma/ && cd runtime && ../node_modules/.bin/prisma generate --schema prisma/schema.prisma && mv node_modules vendor && cp -a ../dist dist"
   },
   "dependencies": {
     "@nestjs/common": "^10.4.15",

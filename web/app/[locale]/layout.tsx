@@ -1,5 +1,5 @@
 import { SiteFrame } from '@/components/SiteFrame';
-import { serverGet } from '@/lib/api';
+import { serverGet } from '@/lib/server-api';
 import { Locale } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';

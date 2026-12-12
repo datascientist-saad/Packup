@@ -23,10 +23,26 @@ const bare = [
   'onboarding',
 ];
 
+const path = require('path');
+const backendTrace = [
+  '../backend/runtime/dist/**/*',
+  '../backend/runtime/vendor/**/*',
+  '../backend/runtime/prisma/**/*',
+];
+
 const nextConfig = {
   reactStrictMode: true,
   eslint: { ignoreDuringBuilds: true },
   images: { dangerouslyAllowSVG: true },
+  experimental: {
+    outputFileTracingRoot: path.join(__dirname, '..'),
+    outputFileTracingIncludes: {
+      // App Router entry names are normalized with the `app` segment kept,
+      // so the include key has to be `/app/**` to cover /v1 and the pages
+      // that call the API in-process.
+      '/app/**': backendTrace,
+    },
+  },
   async redirects() {
     return [
       { source: '/', destination: '/en', permanent: false },
