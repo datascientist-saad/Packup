@@ -1,7 +1,10 @@
 node_modules/
 dist/
+backend/runtime/
 .next/
-uploads/
+/uploads/
+backend/uploads/
+web/uploads/
 backend/data/
 .env
 .env.local

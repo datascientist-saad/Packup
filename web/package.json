@@ -2,8 +2,8 @@
   "name": "packup-web",
   "private": true,
   "scripts": {
-    "dev": "next dev -p 3001",
-    "build": "next build",
+    "dev": "npm install --include=dev --prefix ../backend && npm run build --prefix ../backend && npm run runtime --prefix ../backend && next dev -p 3001",
+    "build": "npm install --include=dev --prefix ../backend && npm run build --prefix ../backend && npm run runtime --prefix ../backend && next build",
     "start": "next start -p 3001"
   },
   "dependencies": {
@@ -11,6 +11,7 @@
     "@supabase/supabase-js": "2.120.0",
     "@tanstack/react-query": "^5.62.8",
     "next": "14.2.18",
+    "server-only": "0.0.1",
     "react": "18.3.1",
     "react-dom": "18.3.1"
   },

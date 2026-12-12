@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { serverGet } from '@/lib/api';
+import { serverGet } from '@/lib/server-api';
 import { formatQAR } from '@/lib/currency';
 import { copy, href, locName } from '@/lib/i18n';
 import { Locale, Product } from '@/lib/types';

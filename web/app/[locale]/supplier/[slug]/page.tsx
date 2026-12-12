@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ApiError, serverGet } from '@/lib/api';
+import { ApiError } from '@/lib/api';
+import { serverGet } from '@/lib/server-api';
 import { formatQAR } from '@/lib/currency';
 import { copy, href, locName } from '@/lib/i18n';
 import { FactoryCard, Locale, Product } from '@/lib/types';

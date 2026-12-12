@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { Catalogue } from '@/components/Catalogue';
-import { serverGet } from '@/lib/api';
+import { serverGet } from '@/lib/server-api';
 import { locName } from '@/lib/i18n';
 import { Category, Locale } from '@/lib/types';
 

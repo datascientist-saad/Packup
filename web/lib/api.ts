@@ -1,6 +1,8 @@
-export const API_ORIGIN = process.env.NEXT_PUBLIC_API_ORIGIN || 'http://localhost:3000';
-export const API_BASE = `${API_ORIGIN}/v1`;
-export const API_BASE_URL = API_ORIGIN;
+/** Empty means same-origin `/v1` on this Vercel app. Set only to point at a different host. */
+const configured = process.env.NEXT_PUBLIC_API_ORIGIN?.replace(/\/$/, '') || '';
+export const API_ORIGIN = configured;
+export const API_BASE = configured ? `${configured}/v1` : '/v1';
+export const API_BASE_URL = configured;
 
 export class ApiError extends Error {
   status: number;

@@ -6,17 +6,18 @@ Project: `https://mxhjhqabomibtztchzmu.supabase.co`
 
 ## Setup
 
-1. Copy `backend/.env.example` → `backend/.env` and set:
-   - `DATABASE_URL` — Supabase **Database** connection URI (Settings → Database)
-   - `SUPABASE_URL` / `SUPABASE_ANON_KEY` — Settings → API
-2. Copy `web/.env.example` → `web/.env.local` with the same Supabase URL/key and `NEXT_PUBLIC_API_ORIGIN=http://localhost:3000`
+1. Copy `web/.env.example` → `web/.env.local` and set:
+   - `DATABASE_URL` — Supabase **transaction** pooler URI (port 6543)
+   - `SUPABASE_URL` / `SUPABASE_ANON_KEY` and the matching `NEXT_PUBLIC_*` values — Settings → API
+   - `JWT_ACCESS_SECRET` / `JWT_REFRESH_SECRET`
+
+The site and `/v1` run in one Next.js app. Supabase Postgres is the database. Leave `NEXT_PUBLIC_API_ORIGIN` unset.
 
 ```bash
 cd backend
 npm install
 npx prisma migrate deploy
 npm run seed
-npm run dev
 ```
 
 ```bash
@@ -25,7 +26,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3001. API docs: http://localhost:3000/docs.
+Open http://localhost:3001. API docs: http://localhost:3001/docs.
 
 ## Google sign-in
 
